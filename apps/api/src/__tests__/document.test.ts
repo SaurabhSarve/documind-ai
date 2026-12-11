@@ -7,7 +7,11 @@ import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
+import { getPendingIngestionTask } from '../services/document.service';
+import { resetGeminiProvider, setGeminiProvider } from '../services/gemini.service';
+import { InMemoryVectorStore, setVectorStore } from '../services/qdrant.service';
 import { LocalStorageProvider, setStorageProvider } from '../services/storage.service';
+import { DeterministicTestGeminiProvider } from './test-helpers';
 
 async function createSamplePdfBuffer(text: string): Promise<Buffer> {
   const pdfDoc = await PDFDocument.create();
@@ -30,6 +34,7 @@ describe('Document Management API', () => {
   });
 
   afterAll(async () => {
+    resetGeminiProvider();
     await mongoose.disconnect();
     await mongoServer.stop();
     await fs.rm(tempUploadDir, { recursive: true, force: true });
@@ -40,6 +45,8 @@ describe('Document Management API', () => {
     for (const key of Object.keys(collections)) {
       await collections[key]?.deleteMany({});
     }
+    setVectorStore(new InMemoryVectorStore());
+    setGeminiProvider(new DeterministicTestGeminiProvider());
   });
 
   it('uploads a PDF, lists/searches it, enforces user isolation, and deletes it', async () => {
@@ -68,6 +75,8 @@ describe('Document Management API', () => {
     const doc = uploadRes.body.data.document;
     expect(doc.fileName).toBe('q1-report.pdf');
     expect(doc.versionHistory).toHaveLength(1);
+
+    await getPendingIngestionTask(doc.activeVersionId);
 
     // Search by filename
     const searchRes = await alice.get('/api/documents?search=q1-report');

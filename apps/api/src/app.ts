@@ -8,8 +8,10 @@ import { apiRateLimiter } from './middleware/rateLimit';
 import authRoutes from './routes/auth.routes';
 import documentRoutes from './routes/document.routes';
 import healthRoutes from './routes/health.routes';
+import { initializeDocumentPipeline } from './services/ingestion.service';
 
 export function createApp(): express.Application {
+  initializeDocumentPipeline();
   const app = express();
 
   app.set('trust proxy', 1);
