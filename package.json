@@ -8,13 +8,14 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -n API,WEB -c blue,magenta \"npm run dev --workspace=@documind/api\" \"npm run dev --workspace=@documind/web\"",
-    "dev:api": "npm run dev --workspace=@documind/api",
-    "dev:web": "npm run dev --workspace=@documind/web",
+    "dev": "npm run build --workspace=@documind/shared && concurrently -n API,WEB -c blue,magenta \"npm run dev --workspace=@documind/api\" \"npm run dev --workspace=@documind/web\"",
+    "dev:api": "npm run build --workspace=@documind/shared && npm run dev --workspace=@documind/api",
+    "dev:web": "npm run build --workspace=@documind/shared && npm run dev --workspace=@documind/web",
     "build": "npm run build --workspace=@documind/shared && npm run build --workspace=@documind/api && npm run build --workspace=@documind/web",
     "typecheck": "npm run typecheck --workspace=@documind/shared && npm run typecheck --workspace=@documind/api && npm run typecheck --workspace=@documind/web",
     "test": "npm run test --workspace=@documind/api",
-    "test:all": "npm run test --workspace=@documind/api && node scripts/run-root-tests.mjs",
+    "test:all": "npm run build --workspace=@documind/shared && npm run typecheck && npm run test --workspace=@documind/api && npm run build",
+    "verify:env": "node scripts/verify-env.mjs",
     "docker:infra": "docker compose up -d mongo qdrant",
     "docker:down": "docker compose down"
   },
