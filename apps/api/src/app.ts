@@ -6,6 +6,7 @@ import { env } from './config/env';
 import { errorHandler } from './middleware/errorHandler';
 import { apiRateLimiter } from './middleware/rateLimit';
 import authRoutes from './routes/auth.routes';
+import documentRoutes from './routes/document.routes';
 import healthRoutes from './routes/health.routes';
 
 export function createApp(): express.Application {
@@ -30,6 +31,7 @@ export function createApp(): express.Application {
   app.use('/api', apiRateLimiter);
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);
+  app.use('/api/documents', documentRoutes);
 
   app.use((_req, res) => {
     res.status(404).json({
