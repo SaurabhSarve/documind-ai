@@ -1,16 +1,35 @@
-import express from 'express';
+import { createApp } from './app';
+import { connectDatabase, disconnectDatabase } from './config/database';
+import { env, isGeminiConfigured } from './config/env';
 
-const app = express();
-const port = Number(process.env.PORT ?? 4000);
+async function bootstrap(): Promise<void> {
+  await connectDatabase();
+  console.log('Connected to MongoDB');
 
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok' });
-});
+  if (!isGeminiConfigured()) {
+    console.warn(
+      '[DocuMind AI] GEMINI_API_KEY is not configured. Embedding and RAG answer endpoints require a valid Gemini API key in .env.'
+    );
+  }
 
-if (require.main === module) {
-  app.listen(port, () => {
-    console.log(`DocuMind API listening on port ${port}`);
+  const app = createApp();
+  const server = app.listen(env.PORT, () => {
+    console.log(`DocuMind API listening on http://localhost:${env.PORT}`);
   });
+
+  const shutdown = async () => {
+    console.log('Shutting down DocuMind API...');
+    server.close(async () => {
+      await disconnectDatabase();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
 
-export default app;
+bootstrap().catch((err) => {
+  console.error('Failed to start DocuMind API:', err);
+  process.exit(1);
+});
