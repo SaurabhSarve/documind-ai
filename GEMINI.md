@@ -40,4 +40,8 @@ See `.env.example` for all required variables (`MONGODB_URI`, `QDRANT_URL`, `GEM
 
 > Entries in this log document actual mistakes discovered and fixed during development.
 
-*(No entries yet — will be updated whenever an actual mistake occurs during implementation or testing.)*
+### 1. Dynamic `new Function('return import(...)')` breaking inside Vitest VM context
+1. **What Gemini got wrong**: Assumed `tsc` compiling CommonJS could not load `pdfjs-dist/legacy/build/pdf.mjs` via standard `import()`, and wrapped `import()` inside `new Function('specifier', 'return import(specifier)')` in `apps/api/src/services/pdf.service.ts`.
+2. **How the mistake was discovered**: Running `npm test` (`vitest run`) on `src/__tests__/pdf-chunking.test.ts` immediately failed both tests with `TypeError: A dynamic import callback was not specified` because `vm` contexts created by `new Function` inside Vitest lack a host dynamic import callback.
+3. **How it was tested**: Verified both `import('pdfjs-dist/legacy/build/pdf.mjs')` and `require('pdfjs-dist/legacy/build/pdf.mjs')` directly in Node `v20.19.5` (both returned `function` for `getDocument`), replaced `new Function` with standard `await import('pdfjs-dist/legacy/build/pdf.mjs')`, and re-ran `npm run typecheck`, `npm run build --workspace=@documind/api`, and `npm test`.
+4. **How it was corrected**: Removed the `new Function` wrapper in `loadPdfJs()` and used standard `import('pdfjs-dist/legacy/build/pdf.mjs')`, which works in Vitest ESM/TS transform, `tsx`, and compiled CommonJS on Node 20.19+.
