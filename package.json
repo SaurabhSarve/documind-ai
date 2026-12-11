@@ -1,0 +1,28 @@
+{
+  "name": "documind-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DocuMind AI — Multi-tenant RAG document intelligence platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,magenta \"npm run dev --workspace=@documind/api\" \"npm run dev --workspace=@documind/web\"",
+    "dev:api": "npm run dev --workspace=@documind/api",
+    "dev:web": "npm run dev --workspace=@documind/web",
+    "build": "npm run build --workspace=@documind/shared && npm run build --workspace=@documind/api && npm run build --workspace=@documind/web",
+    "typecheck": "npm run typecheck --workspace=@documind/shared && npm run typecheck --workspace=@documind/api && npm run typecheck --workspace=@documind/web",
+    "test": "npm run test --workspace=@documind/api",
+    "test:all": "npm run test --workspace=@documind/api && node scripts/run-root-tests.mjs",
+    "docker:infra": "docker compose up -d mongo qdrant",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
