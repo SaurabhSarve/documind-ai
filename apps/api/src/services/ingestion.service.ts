@@ -163,6 +163,11 @@ export class DocumentIngestionProcessor implements IngestionProcessor {
         if (ver) {
           ver.status = 'failed';
           ver.errorMessage = errorMessage;
+          try {
+            await storage.delete(ver.storageReference);
+          } catch {
+            // Best-effort storage cleanup for failed version
+          }
         }
 
         if (!params.isVersionReplacement) {
