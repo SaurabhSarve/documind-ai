@@ -22,7 +22,9 @@ export class DeterministicTestGeminiProvider implements GeminiProvider {
       .split(/\s+/)
       .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
 
-    for (const token of tokens) {
+    for (const rawToken of tokens) {
+      const normalized = rawToken.replace(/(ing|tion|ed|s)$/i, '');
+      const token = normalized.length > 4 ? normalized.slice(0, 4) : normalized;
       let hash = 2166136261;
       for (let i = 0; i < token.length; i++) {
         hash ^= token.charCodeAt(i);
@@ -44,17 +46,19 @@ export class DeterministicTestGeminiProvider implements GeminiProvider {
   }
 
   async generateAnswer(params: { systemInstruction: string; prompt: string }): Promise<string> {
-    // Parse chunk blocks from prompt so tests exercise real prompt-grounded citation output
-    const chunkRegex = /<document_chunk id="([^"]+)" document_id="([^"]+)" document_name="([^"]+)" page="(\d+)">\s*([\s\S]*?)\s*<\/document_chunk>/g;
+    const chunkRegex =
+      /<document_chunk ref="([^"]+)" chunk_id="([^"]+)" document_id="([^"]+)" document_name="([^"]+)" page="(\d+)">\s*([\s\S]*?)\s*<\/document_chunk>/g;
     const matches = Array.from(params.prompt.matchAll(chunkRegex));
 
     if (matches.length === 0) {
-      return 'I could not find supporting evidence in your uploaded documents.';
+      return 'INSUFFICIENT_EVIDENCE: I could not find supporting evidence in your uploaded documents.';
     }
 
-    const first = matches[0]!;
-    const snippet = first[5]!.split('\n')[0]?.slice(0, 140) ?? '';
-    return `Based on the uploaded document evidence, ${snippet} [${first[1]}]`;
+    const parts = matches.slice(0, 2).map((m) => {
+      const snippet = m[6]!.split('\n')[0]?.slice(0, 140) ?? '';
+      return `${snippet} [${m[1]}]`;
+    });
+    return `Based on the uploaded document evidence: ${parts.join(' ')}`;
   }
 }
 
