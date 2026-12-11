@@ -5,8 +5,14 @@ import { GeminiProvider, normalizeVector } from '../services/gemini.service';
  * Deterministic bag-of-words projection embedding provider for offline/deterministic tests.
  * Produces real semantic overlap (similar words -> high cosine similarity) without calling external APIs.
  */
+const STOP_WORDS = new Set([
+  'the', 'is', 'are', 'was', 'were', 'what', 'when', 'where', 'which', 'who',
+  'how', 'why', 'do', 'does', 'did', 'of', 'in', 'on', 'at', 'to', 'for',
+  'with', 'and', 'or', 'an', 'be', 'by', 'as', 'it', 'this', 'that',
+]);
+
 export class DeterministicTestGeminiProvider implements GeminiProvider {
-  private readonly dims = 64;
+  private readonly dims = 256;
 
   private embedText(text: string): number[] {
     const vec = new Array<number>(this.dims).fill(0);
@@ -14,7 +20,7 @@ export class DeterministicTestGeminiProvider implements GeminiProvider {
       .toLowerCase()
       .replace(/[^a-z0-9\s]/g, ' ')
       .split(/\s+/)
-      .filter((t) => t.length >= 2);
+      .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
 
     for (const token of tokens) {
       let hash = 2166136261;
