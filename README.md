@@ -17,7 +17,7 @@ General-purpose AI chatbots lack private document grounding, invent plausible-so
 ## 3. Features
 
 - **Authentication & Sessions**: User registration, login, logout, `bcryptjs` password hashing, and JWT sessions in HTTP-only cookies.
-- **PDF Document Management**: Drag-and-drop multi-PDF upload, `%PDF-` signature validation, filename search, live processing status polling, and detail inspection.
+- **PDF Document Management**: Drag-and-drop multi-PDF upload, `%PDF-` signature validation, filename search, live processing status polling, secure inline PDF preview, and detail inspection.
 - **Page-Level PDF, Table & OCR Extraction**: Coordinate-aware extraction (`pdfjs-dist`), Markdown table formatting, empty-page detection, and `tesseract.js` OCR fallback via `@napi-rs/canvas`.
 - **Configurable Chunking & Gemini Embeddings**: Table-preserving, boundary-aware chunking with `gemini-embedding-001` (`768` dimensions via MRL) and exponential-backoff retries.
 - **Tenant-Isolated Qdrant Vector Search**: Mandatory `userId` and active `versionId` filters on every query.
@@ -53,13 +53,13 @@ documind-ai/
 │           └── validators/   # Zod request schemas
 ├── packages/
 │   └── shared/               # Shared TypeScript DTOs and error codes (@documind/shared)
-├── docs/                     # architecture.md, security.md, development-decisions.md, demo-script.md
+├── docs/                     # architecture.md, security.md, ai-rag.md, development-decisions.md, demo-script.md
 ├── scripts/                  # verify-env.mjs, generate-demo-pdfs.mjs
 ├── tests/                    # security-integration.test.ts & live-integration.test.ts
 └── docker-compose.yml
 ```
 
-See [docs/architecture.md](docs/architecture.md) for architectural details.
+See [docs/architecture.md](docs/architecture.md) for architectural details and [docs/ai-rag.md](docs/ai-rag.md) for the complete AI & RAG configuration, prompt design, and citation verification guide.
 
 ## 6. RAG Workflow
 
@@ -231,6 +231,7 @@ All responses follow `{ success: true, data }` or `{ success: false, error: { co
 | `/api/documents/upload` | `POST` | Required | Upload one or more PDFs (`file` or `files`) |
 | `/api/documents` | `GET` | Required | List user documents (`?search=&status=`) |
 | `/api/documents/:id` | `GET` | Required | Get document metadata and version history |
+| `/api/documents/:id/content` | `GET` | Required | Stream owned PDF binary for authorized inline preview |
 | `/api/documents/:id` | `DELETE` | Required | Delete document, stored files, and Qdrant vectors |
 | `/api/documents/:id/versions` | `POST` | Required | Upload a replacement PDF version |
 | `/api/documents/:id/versions` | `GET` | Required | List version history for a document |

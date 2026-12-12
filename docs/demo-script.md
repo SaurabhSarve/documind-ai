@@ -67,3 +67,18 @@
 ### Step 9 — Closing Engineering Decision Defense [4:25–4:55]
 - **Narration (Suggested Statement)**:
   > *"The engineering decision I would defend most strongly is: **every answer must be grounded in authorized, active-version document evidence, with verifiable page-level citations.** In enterprise RAG, the highest-impact failures are cross-user data leaks, stale version answers after a policy update, and hallucinated references. In DocuMind AI, MongoDB resolves only the authenticated user's `ready` `activeVersionId`s first, Qdrant enforces mandatory `userId` and `versionId` payload filters, new document versions are verified in Qdrant before atomic activation, and every returned citation is checked server-side against retrieved chunks—making fabricated citations and stale-version leakage structurally impossible."*
+
+---
+
+## 3. Recording Checklist
+
+- [ ] MongoDB running and `docker compose up -d qdrant` healthy (`http://localhost:4000/api/health` shows `status: "ok"`)
+- [ ] `.env` configured with active `GEMINI_API_KEY` and `GEMINI_GENERATION_MODEL` (if hitting Free Tier daily limits on `gemini-4-hydrogen`, switch to `gemini-3.5-flash-lite`)
+- [ ] Sample PDFs generated via `npm run demo:pdfs`
+- [ ] App running via `npm run dev` at `http://localhost:3000`
+- [ ] Show registration, login, PDF upload, live `Processing` -> `Ready` transition, and inline PDF preview
+- [ ] Show grounded table answer + clickable `[1]` citation in the Source Citations panel
+- [ ] Show honest `Insufficient Document Evidence` refusal with 0 citations
+- [ ] Show `v1` -> `v2` replacement + updated answer excluding `v1`
+- [ ] Show permanent document deletion + verification that deleted data is no longer retrievable
+- [ ] Deliver closing engineering decision defense statement
