@@ -1,3 +1,6 @@
+import fs from 'fs/promises';
+import os from 'os';
+import path from 'path';
 import { env } from '../config/env';
 import { AppError } from '../utils/AppError';
 
@@ -170,7 +173,9 @@ export function setCustomOcrRunner(runner: OcrRunner | null): void {
 
 async function defaultOcrRunner(pngBuffer: Buffer): Promise<string> {
   const { createWorker } = await import('tesseract.js');
-  const worker = await createWorker('eng');
+  const cachePath = path.join(os.tmpdir(), 'documind-tesseract');
+  await fs.mkdir(cachePath, { recursive: true });
+  const worker = await createWorker('eng', 1, { cachePath });
   try {
     const {
       data: { text },

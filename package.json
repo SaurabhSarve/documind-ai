@@ -17,6 +17,7 @@
     "test:live": "npm run test:live --workspace=@documind/api",
     "test:all": "npm run build --workspace=@documind/shared && npm run typecheck && npm run test --workspace=@documind/api && npm run build",
     "verify:env": "node scripts/verify-env.mjs",
+    "demo:pdfs": "node scripts/generate-demo-pdfs.mjs",
     "docker:infra": "docker compose up -d mongo qdrant",
     "docker:down": "docker compose down"
   },

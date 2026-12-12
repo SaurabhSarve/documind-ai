@@ -1,53 +1,69 @@
-# DocuMind AI — Demo Script (3–4 Minutes)
+# DocuMind AI — Demo Video Package & Script (3–5 Minutes)
 
-## Setup Before Recording
-1. Start MongoDB and Qdrant: `npm run docker:infra`
-2. Ensure `.env` has a valid `GEMINI_API_KEY` and strong `JWT_SECRET`.
-3. Start the full application: `npm run dev`
-4. Open `http://localhost:3000`.
+## 1. Pre-Recording Setup
 
----
-
-## Walkthrough Steps
-
-1. **Registration (`/signup`)**
-   - Create a new account (`Name`, `Email`, `Password`).
-   - Show automatic redirect to `/dashboard` backed by an HTTP-only JWT cookie.
-
-2. **Login (`/login`)**
-   - Sign out from Settings or the sidebar, then sign back in on `/login` to verify session persistence.
-
-3. **PDF Upload (`/documents`)**
-   - Drag and drop one or more arbitrary PDFs (e.g., an internal policy PDF and a technical spec with a pricing/metrics table).
-   - Point out the upload progress bar and MIME + `%PDF-` signature validation.
-
-4. **Processing Status (`/documents`)**
-   - Show the live status badge transitioning from `Processing` to `Ready`, plus extracted `pageCount`, `chunkCount`, and version history (`v1 · Active`).
-
-5. **Asking a Real Question (`/chat`)**
-   - Open `/chat`, select the uploaded document(s) in the Document Scope selector, and ask a factual question (including a question about tabular data inside the PDF).
-
-6. **AI-Generated Answer (`/chat`)**
-   - Show the grounded answer returned by Gemini (`gemini-4-hydrogen`) using vectors retrieved from Qdrant (`gemini-embedding-001`).
-
-7. **Page-Level Citations (`/chat`)**
-   - Click the inline citation badge (e.g., `[1]`) and inspect the right-hand **Source Citations** panel showing exact document name, document ID, page number, chunk index, and verbatim excerpt.
-
-8. **Unsupported Question (`/chat`)**
-   - Ask a question unrelated to any uploaded document (e.g., *"What was the company's Mars rover launch budget?"*).
-   - Show the `Insufficient Document Evidence` badge and honest refusal with zero fabricated citations.
-
-9. **Document Version Replacement (`/documents` -> `/chat`)**
-   - Click **New Version** on the document, upload an updated PDF with a changed figure, wait for `v2` to become `Active` (and `v1` `superseded`), and re-ask the question in `/chat`.
-   - Confirm the answer immediately reflects `v2` and excludes `v1`.
-
-10. **Document Deletion (`/documents` -> `/chat`)**
-    - Click the delete icon on the document, confirm permanent deletion, and verify the document disappears, its vectors are removed from Qdrant, and re-asking the question returns insufficient evidence.
+1. Ensure `.env` has a valid `GEMINI_API_KEY` and strong `JWT_SECRET`.
+2. Start MongoDB and Qdrant (with Docker Desktop running):
+   ```powershell
+   npm run docker:infra
+   ```
+3. Generate the sample demo PDFs into `./demo-pdfs`:
+   ```powershell
+   npm run demo:pdfs
+   ```
+   This creates:
+   - `demo-pdfs/aurora-handbook-v1.pdf` (3 pages: PTO & `$0.58/mile` on p.1, Department Budget table on p.2, Travel policy on p.3)
+   - `demo-pdfs/aurora-handbook-v2.pdf` (2 pages: updated `$0.70/mile` on p.1, revised AI Research budget on p.2)
+   - `demo-pdfs/aurora-sla-addendum.pdf` (1 page: 99.99% Enterprise uptime SLA & 15-min RPO)
+4. Start DocuMind AI in one command:
+   ```powershell
+   npm run dev
+   ```
+5. Open `http://localhost:3000`.
 
 ---
 
-## Closing Engineering Decision Defense
+## 2. Screen Recording Sequence & Narration
 
-> **"Every answer must be grounded in authorized, version-correct document evidence, with verifiable source citations."**
->
-> In multi-tenant RAG systems, the biggest failure modes are stale-version leakage, cross-user vector exposure, and hallucinated references. In DocuMind AI, MongoDB resolves only the authenticated user's `ready` `activeVersionId`s first, Qdrant enforces mandatory `userId` and `versionId` payload filters, new document versions are verified in Qdrant *before* atomic activation, and every returned citation is validated server-side against retrieved chunk IDs so the model can never invent a page number or leak another tenant's data.
+### Step 1 — Introduce DocuMind AI (`/`) [0:00–0:20]
+- **Action**: Show the landing page (`http://localhost:3000`).
+- **Narration**: *"Hi, this is DocuMind AI — Your Documents. Your Answers. Your Knowledge. It's a multi-tenant, evidence-grounded RAG platform built with Next.js, Express, MongoDB, Qdrant, and Google Gemini."*
+
+### Step 2 — Registration & Login (`/signup` -> `/login`) [0:20–0:45]
+- **Action**: Click **Get Started**, register a new account (`Demo User`, `demo@auroratech.io`, `Password123`), land on `/dashboard`, sign out from the sidebar, and sign back in on `/login`.
+- **Narration**: *"Users register with bcrypt-hashed passwords and receive a signed JWT stored strictly in an HTTP-only cookie."*
+
+### Step 3 — PDF Upload & Processing Status (`/documents`) [0:45–1:25]
+- **Action**: Navigate to **Documents**, drag and drop `aurora-handbook-v1.pdf` and `aurora-sla-addendum.pdf`. Show the upload progress bar, then watch status transition from `Processing` to `Ready` with page and chunk counts. Click `aurora-handbook-v1.pdf` to show the **Document Details & Versions** panel (`v1 · Active`).
+- **Narration**: *"DocuMind validates `%PDF-` magic bytes, parses text and tables page-by-page with PDF.js, chunks with overlap, embeds with Gemini `gemini-embedding-001`, and indexes vectors in Qdrant with `userId` and `versionId` metadata."*
+
+### Step 4 — Factual Question, Table Answer & Page-Level Citations (`/chat`) [1:25–2:15]
+- **Action**: Open **Chat Workspace**, select `aurora-handbook-v1.pdf` in **Document Scope**, and ask:
+  - **Question 1**: `What is the annual budget and headcount for AI Research?`
+  - **Expected Result**: Gemini returns `$2,100,000` and `11`, citing `[1]` on **Page 2** (extracted from the Markdown table). Click `[1]` to highlight the verbatim table excerpt in the right-hand **Source Citations** panel.
+- **Narration**: *"Notice how the table on page 2 was preserved during chunking, and clicking the citation badge opens the exact document ID, page number, and verbatim excerpt."*
+
+### Step 5 — Multi-Document Querying (`/chat`) [2:15–2:45]
+- **Action**: Clear filter (or select both `aurora-handbook-v1.pdf` and `aurora-sla-addendum.pdf`) and ask:
+  - **Question 2**: `What is the Enterprise uptime guarantee and what is the standard mileage reimbursement rate?`
+  - **Expected Result**: Answer synthesizes `99.99%` from `aurora-sla-addendum.pdf` (Page 1) and `$0.58 per mile` from `aurora-handbook-v1.pdf` (Page 1), citing both files cleanly.
+
+### Step 6 — Unsupported Question Handling (`/chat`) [2:45–3:10]
+- **Action**: Ask:
+  - **Question 3**: `What was Aurora Technologies' 2024 cryptocurrency mining revenue?`
+  - **Expected Result**: Shows the **Insufficient Document Evidence** badge and an honest refusal stating the documents do not contain that information, with zero fabricated citations.
+- **Narration**: *"When retrieved chunks don't support an answer, DocuMind honestly refuses instead of hallucinating."*
+
+### Step 7 — Document Version Replacement (`/documents` -> `/chat`) [3:10–3:55]
+- **Action**: Go to **Documents**, click **New Version** on `aurora-handbook-v1.pdf`, upload `aurora-handbook-v2.pdf`, and wait for `v2` to show **Active** and `v1` **superseded**. Return to `/chat` and ask:
+  - **Question 4**: `What is the current mileage reimbursement rate?`
+  - **Expected Result**: Returns **$0.70 per mile** citing `aurora-handbook-v2.pdf` Page 1—old `$0.58` content from `v1` is completely excluded.
+
+### Step 8 — Document Deletion (`/documents` -> `/chat`) [3:55–4:25]
+- **Action**: Return to **Documents**, click the trash icon on `aurora-sla-addendum.pdf`, confirm **Delete Permanently**, then ask in `/chat`:
+  - **Question 5**: `What is the Enterprise uptime guarantee?`
+  - **Expected Result**: Returns insufficient evidence because all Qdrant vectors, files, and metadata for that document were deleted and verified to count zero.
+
+### Step 9 — Closing Engineering Decision Defense [4:25–4:55]
+- **Narration (Suggested Statement)**:
+  > *"The engineering decision I would defend most strongly is: **every answer must be grounded in authorized, active-version document evidence, with verifiable page-level citations.** In enterprise RAG, the highest-impact failures are cross-user data leaks, stale version answers after a policy update, and hallucinated references. In DocuMind AI, MongoDB resolves only the authenticated user's `ready` `activeVersionId`s first, Qdrant enforces mandatory `userId` and `versionId` payload filters, new document versions are verified in Qdrant before atomic activation, and every returned citation is checked server-side against retrieved chunks—making fabricated citations and stale-version leakage structurally impossible."*

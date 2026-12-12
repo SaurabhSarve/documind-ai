@@ -23,6 +23,8 @@ out/
 uploads/
 storage/
 apps/api/uploads/
+demo-pdfs/
+*.traineddata
 tmp/
 temp/
 
