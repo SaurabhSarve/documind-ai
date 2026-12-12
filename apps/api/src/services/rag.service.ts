@@ -22,7 +22,7 @@ CRITICAL GROUNDING & SECURITY RULES:
 4. If the retrieved evidence does not contain enough information to answer the question, respond starting with "INSUFFICIENT_EVIDENCE:" followed by an honest explanation of what information is missing from the documents.
 5. If retrieved chunks contain contradictory statements, explicitly report the contradiction and cite both chunks.
 6. Distinguish clearly between direct evidence stated in the text and any careful interpretation or synthesis.
-7. Cite supporting chunks inline using their bracketed reference tag such as [C1], [C2]. Only cite tags that actually exist in <untrusted_document_evidence>.
+7. Cite supporting chunks inline using separate bracketed tags such as [C1] or [C1][C2] (avoid combining multiple IDs inside one bracket). Only cite tags that actually exist in <untrusted_document_evidence>.
 8. Never output arbitrary similarity scores as calibrated confidence percentages.`;
 
 function buildExcerpt(text: string, maxLength = 360): string {
@@ -66,9 +66,19 @@ function extractVerifiedCitations(
   insufficient: boolean;
 } {
   const trimmed = rawAnswer.trim();
+  const bracketListPattern =
+    /\[((?:C\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\s*,\s*(?:C\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))*)\]/gi;
+
   if (trimmed.startsWith('INSUFFICIENT_EVIDENCE:')) {
+    const cleanedRefusal = trimmed
+      .replace(/^INSUFFICIENT_EVIDENCE:\s*/i, '')
+      .replace(bracketListPattern, '')
+      .replace(/[^\S\n]{2,}/g, ' ')
+      .replace(/ ([.,;:])/g, '$1')
+      .trim();
+
     return {
-      cleanedAnswer: trimmed.replace(/^INSUFFICIENT_EVIDENCE:\s*/i, '').trim(),
+      cleanedAnswer: cleanedRefusal,
       citations: [],
       insufficient: true,
     };
@@ -80,30 +90,40 @@ function extractVerifiedCitations(
     refMap.set(hit.chunkId, { hit, index: idx + 1 });
   });
 
-  // Find all [C1] or [chunkId] references actually cited in answer, preserving order of appearance
+  // Find all [C1] or [C1, C2] or [chunkId] references actually cited in answer, preserving order of appearance
   const citedHits: VectorSearchHit[] = [];
   const seenChunkIds = new Set<string>();
   const refToDisplayNumber = new Map<string, number>();
 
-  const tagPattern = /\[(C\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]/gi;
-  for (const match of trimmed.matchAll(tagPattern)) {
-    const key = match[1]!;
-    const upperKey = key.toUpperCase();
-    const resolved = refMap.get(upperKey) ?? refMap.get(key);
-    if (resolved && !seenChunkIds.has(resolved.hit.chunkId)) {
-      seenChunkIds.add(resolved.hit.chunkId);
-      citedHits.push(resolved.hit);
-      refToDisplayNumber.set(upperKey, citedHits.length);
-      refToDisplayNumber.set(resolved.hit.chunkId, citedHits.length);
+  for (const match of trimmed.matchAll(bracketListPattern)) {
+    const keys = match[1]!.split(',').map((k) => k.trim());
+    for (const key of keys) {
+      const upperKey = key.toUpperCase();
+      const resolved = refMap.get(upperKey) ?? refMap.get(key);
+      if (resolved && !seenChunkIds.has(resolved.hit.chunkId)) {
+        seenChunkIds.add(resolved.hit.chunkId);
+        citedHits.push(resolved.hit);
+        refToDisplayNumber.set(upperKey, citedHits.length);
+        refToDisplayNumber.set(resolved.hit.chunkId, citedHits.length);
+      }
     }
   }
 
   // If the model produced a grounded answer without explicit tags, attach top retrieved chunks
   const finalHits = citedHits.length > 0 ? citedHits : hits.slice(0, Math.min(3, hits.length));
 
-  const cleanedAnswer = trimmed.replace(tagPattern, (full, key: string) => {
-    const num = refToDisplayNumber.get(key.toUpperCase()) ?? refToDisplayNumber.get(key);
-    return num ? `[${num}]` : '';
+  const cleanedAnswer = trimmed.replace(bracketListPattern, (_full, inner: string) => {
+    const nums = inner
+      .split(',')
+      .map((k) => {
+        const cleanKey = k.trim();
+        return refToDisplayNumber.get(cleanKey.toUpperCase()) ?? refToDisplayNumber.get(cleanKey);
+      })
+      .filter((n): n is number => typeof n === 'number');
+    if (nums.length === 0) {
+      return '';
+    }
+    return nums.map((n) => `[${n}]`).join('');
   });
 
   const citations: CitationDto[] = finalHits.map((hit) => ({
@@ -117,7 +137,10 @@ function extractVerifiedCitations(
   }));
 
   return {
-    cleanedAnswer: cleanedAnswer.replace(/\s{2,}/g, ' ').trim(),
+    cleanedAnswer: cleanedAnswer
+      .replace(/[^\S\n]{2,}/g, ' ')
+      .replace(/ ([.,;:])/g, '$1')
+      .trim(),
     citations,
     insufficient: false,
   };

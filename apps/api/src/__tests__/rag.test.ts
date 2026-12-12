@@ -128,4 +128,57 @@ describe('RAG Retrieval and Grounded Answer Generation', () => {
     expect(result.answer).not.toContain('[C99]');
     expect(result.answer).toContain('[1]');
   });
+
+  it('normalizes comma-separated [C1, C2] citations and strips internal tags from insufficient-evidence refusals', async () => {
+    const baseProvider = new DeterministicTestGeminiProvider();
+    let mode: 'comma' | 'refusal' = 'comma';
+
+    setGeminiProvider({
+      embedDocuments: (items) => baseProvider.embedDocuments(items),
+      embedQuery: (q) => baseProvider.embedQuery(q),
+      async generateAnswer() {
+        if (mode === 'comma') {
+          return 'Policy summary:\n\n* Budget is $2.1M [C1, C2].';
+        }
+        return 'INSUFFICIENT_EVIDENCE: No matching revenue data was found in the handbook [C1, C2].';
+      },
+    });
+
+    const alice = request.agent(app);
+    await alice.post('/api/auth/register').send({
+      name: 'Alice',
+      email: 'alice-fmt@example.com',
+      password: 'Password123',
+    });
+
+    const pdf = await buildPdfBuffer([
+      'Department Budget Summary: AI Research budget is $2.1M with 11 engineers.',
+      'AI Research Engineers Note: Engineers manage the annual AI Research budget.',
+    ]);
+    const uploadRes = await alice
+      .post('/api/documents/upload')
+      .attach('file', pdf, { filename: 'budget.pdf', contentType: 'application/pdf' });
+
+    const doc = uploadRes.body.data.document;
+    await getPendingIngestionTask(doc.activeVersionId);
+
+    const commaResult = await answerQuestionWithRag({
+      userId: doc.userId,
+      question: 'What is the AI Research budget and engineers?',
+    });
+    expect(commaResult.evidenceStatus).toBe('grounded');
+    expect(commaResult.citations).toHaveLength(2);
+    expect(commaResult.answer).toContain('\n\n* Budget is $2.1M [1][2].');
+
+    mode = 'refusal';
+    const refusalResult = await answerQuestionWithRag({
+      userId: doc.userId,
+      question: 'What is the AI Research budget and engineers?',
+    });
+    expect(refusalResult.evidenceStatus).toBe('insufficient_evidence');
+    expect(refusalResult.citations).toHaveLength(0);
+    expect(refusalResult.answer).toBe(
+      'No matching revenue data was found in the handbook.'
+    );
+  });
 });
