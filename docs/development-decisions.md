@@ -14,7 +14,7 @@
 ## 2. Gemini Model Selection & Configurability
 
 - **Embedding Model**: `gemini-embedding-001` (replacing retired `text-embedding-004`), configured at `768` dimensions via Matryoshka Representation Learning (`outputDimensionality`) with `RETRIEVAL_DOCUMENT` and `RETRIEVAL_QUERY` task types.
-- **Generation Model**: `gemini-4-hydrogen` (configurable via `GEMINI_GENERATION_MODEL`), selected for fast, dependable reasoning and long-context grounding.
+- **Generation Model**: `gemini-3.5-flash-lite` (replacing `gemini-4-hydrogen` after live evaluation showed `gemini-4-hydrogen` hits a 20 req/day Free Tier ceiling while `gemini-3.5-flash-lite` delivers ~1s RAG latency, 1M context window, and strong `[C#]`/refusal/injection compliance; configurable via `GEMINI_GENERATION_MODEL`).
 - Both model names and dimensions are environment-configurable.
 
 ## 3. PDF Extraction with `pdfjs-dist` + Heuristic Table Detection + Optional OCR

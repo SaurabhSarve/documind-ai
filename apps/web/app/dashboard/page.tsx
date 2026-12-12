@@ -158,7 +158,7 @@ export default function DashboardPage() {
             <CardHeader className="pb-2">
               <CardDescription>AI Engine</CardDescription>
               <CardTitle className="text-base truncate">
-                {health?.models.generationModel ?? 'gemini-4-hydrogen'}
+                {health?.models.generationModel ?? 'gemini-3.5-flash-lite'}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-slate-500">

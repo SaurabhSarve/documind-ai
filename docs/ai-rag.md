@@ -7,7 +7,7 @@ DocuMind AI integrates the official `@google/genai` TypeScript SDK (`apps/api/sr
 - `GEMINI_API_KEY`: Server-side API credential (never exposed to `apps/web`).
 - `GEMINI_EMBEDDING_MODEL`: Defaults to `gemini-embedding-001` (verified active; legacy `text-embedding-004` is retired and returns `404`).
 - `GEMINI_EMBEDDING_DIMENSION`: Defaults to `768` via Matryoshka Representation Learning (`outputDimensionality`).
-- `GEMINI_GENERATION_MODEL`: Defaults to `gemini-4-hydrogen` (verified active; alternatives such as `gemini-3.5-flash-lite` or `gemini-3-flash-preview` can be swapped via `.env` with zero code changes).
+- `GEMINI_GENERATION_MODEL`: Defaults to `gemini-3.5-flash-lite` (verified active with ~0.8–1.4s RAG latency, 1M context window, and favorable Free Tier/cost profile compared to `gemini-4-hydrogen`'s 20 req/day Free Tier limit; alternatives such as `gemini-3.6-flash`, `gemini-3.8-flash`, or `gemini-4-hydrogen` can be swapped via `.env` with zero code changes).
 
 ## 2. Embedding Configuration
 

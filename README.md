@@ -31,7 +31,7 @@ General-purpose AI chatbots lack private document grounding, invent plausible-so
 - **Backend**: Node.js 20+, Express.js, TypeScript, Zod validation, Multer 2.x, Helmet, Express Rate Limit
 - **Primary Database**: MongoDB 7 + Mongoose
 - **Vector Database**: Qdrant (`@qdrant/js-client-rest`)
-- **AI & Embeddings**: Google Gemini API (`@google/genai`) — `gemini-embedding-001` and `gemini-4-hydrogen` (both env-configurable)
+- **AI & Embeddings**: Google Gemini API (`@google/genai`) — `gemini-embedding-001` and `gemini-3.5-flash-lite` (both env-configurable)
 - **PDF & OCR**: `pdfjs-dist`, `@napi-rs/canvas`, `tesseract.js`
 - **Testing & Infra**: Vitest, Supertest, `mongodb-memory-server`, `pdf-lib`, Docker Compose
 
@@ -68,7 +68,7 @@ See [docs/architecture.md](docs/architecture.md) for architectural details and [
 3. **Embed Question**: `gemini-embedding-001` embeds the user query with `taskType: 'RETRIEVAL_QUERY'`.
 4. **Filtered Qdrant Search**: Queries Qdrant with mandatory `must` filters: `userId == req.user.id` AND `versionId IN activeVersionIds` (plus `documentId` scope when selected), filtered by `RAG_SIMILARITY_THRESHOLD` and `RAG_TOP_K`.
 5. **Evidence Gating**: If 0 chunks pass the similarity threshold, DocuMind AI returns an `insufficient_evidence` response without fabricating facts or citations.
-6. **Grounded Generation**: Retrieved chunks are wrapped in `<untrusted_document_evidence>` XML tags and passed to `gemini-4-hydrogen` (`temperature: 0.1`).
+6. **Grounded Generation**: Retrieved chunks are wrapped in `<untrusted_document_evidence>` XML tags and passed to `gemini-3.5-flash-lite` (`temperature: 0.1`).
 7. **Server-Side Citation Verification**: Returned `[C#]` tags are resolved against the retrieved chunk map and normalized to `[1]`, `[2]` badges with exact `documentId`, `documentName`, `pageNumber`, `chunkIndex`, and verbatim excerpt.
 
 ## 7. MongoDB Schema
@@ -171,7 +171,7 @@ Required variables:
 - `GEMINI_API_KEY` (your Google Gemini API key)
 - `GEMINI_EMBEDDING_MODEL` (`gemini-embedding-001`)
 - `GEMINI_EMBEDDING_DIMENSION` (`768`)
-- `GEMINI_GENERATION_MODEL` (`gemini-4-hydrogen`)
+- `GEMINI_GENERATION_MODEL` (`gemini-3.5-flash-lite`)
 - `JWT_SECRET` (random secret, minimum 32 chars in production)
 - `COOKIE_SETTINGS`, `FRONTEND_URL`, `BACKEND_URL`, `NEXT_PUBLIC_API_URL`, `UPLOAD_DIRECTORY`, `MAX_UPLOAD_SIZE`
 

@@ -26,7 +26,7 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_EMBEDDING_MODEL: z.string().default('gemini-embedding-001'),
   GEMINI_EMBEDDING_DIMENSION: z.coerce.number().int().positive().default(768),
-  GEMINI_GENERATION_MODEL: z.string().default('gemini-4-hydrogen'),
+  GEMINI_GENERATION_MODEL: z.string().default('gemini-3.5-flash-lite'),
 
   JWT_SECRET: z
     .string()

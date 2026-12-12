@@ -73,7 +73,7 @@
 ## 3. Recording Checklist
 
 - [ ] MongoDB running and `docker compose up -d qdrant` healthy (`http://localhost:4000/api/health` shows `status: "ok"`)
-- [ ] `.env` configured with active `GEMINI_API_KEY` and `GEMINI_GENERATION_MODEL` (if hitting Free Tier daily limits on `gemini-4-hydrogen`, switch to `gemini-3.5-flash-lite`)
+- [ ] `.env` configured with active `GEMINI_API_KEY` and `GEMINI_GENERATION_MODEL` (defaults to `gemini-3.5-flash-lite`; `gemini-3.6-flash` or `gemini-4-hydrogen` can also be configured via `.env`)
 - [ ] Sample PDFs generated via `npm run demo:pdfs`
 - [ ] App running via `npm run dev` at `http://localhost:3000`
 - [ ] Show registration, login, PDF upload, live `Processing` -> `Ready` transition, and inline PDF preview
