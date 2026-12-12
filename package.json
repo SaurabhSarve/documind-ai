@@ -14,6 +14,7 @@
     "build": "npm run build --workspace=@documind/shared && npm run build --workspace=@documind/api && npm run build --workspace=@documind/web",
     "typecheck": "npm run typecheck --workspace=@documind/shared && npm run typecheck --workspace=@documind/api && npm run typecheck --workspace=@documind/web",
     "test": "npm run test --workspace=@documind/api",
+    "test:live": "npm run test:live --workspace=@documind/api",
     "test:all": "npm run build --workspace=@documind/shared && npm run typecheck && npm run test --workspace=@documind/api && npm run build",
     "verify:env": "node scripts/verify-env.mjs",
     "docker:infra": "docker compose up -d mongo qdrant",
