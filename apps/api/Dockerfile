@@ -16,6 +16,7 @@ RUN npm run build --workspace=@documind/shared && npm run build --workspace=@doc
 FROM node:20-alpine
 WORKDIR /app
 ENV NODE_ENV=production
+ENV UPLOAD_DIRECTORY=/app/uploads
 
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/node_modules ./node_modules

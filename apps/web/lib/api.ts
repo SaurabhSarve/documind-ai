@@ -149,6 +149,20 @@ export const api = {
 
   getDocument: (id: string) => requestJson<{ document: DocumentDto }>(`/api/documents/${id}`),
 
+  fetchDocumentBlobUrl: async (id: string): Promise<string> => {
+    const res = await fetch(`${API_BASE}/api/documents/${id}/content`, {
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      if (res.status === 401 && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('documind:unauthorized'));
+      }
+      throw new ApiClientError(res.status, 'PREVIEW_ERROR', 'Unable to load PDF preview.');
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+
   deleteDocument: (id: string) =>
     requestJson<{ deleted: boolean; documentId: string }>(`/api/documents/${id}`, {
       method: 'DELETE',

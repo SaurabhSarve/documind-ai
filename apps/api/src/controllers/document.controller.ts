@@ -8,6 +8,7 @@ import {
   createDocumentFromUpload,
   deleteUserDocument,
   getUserDocumentById,
+  getUserDocumentContent,
   getUserDocumentVersions,
   listUserDocuments,
   uploadDocumentNewVersion,
@@ -110,4 +111,16 @@ export async function getVersionsController(
 ): Promise<void> {
   const versions = await getUserDocumentVersions(req.user!.id, getParamId(req));
   res.status(200).json({ success: true, data: { versions } });
+}
+
+export async function getDocumentContentController(req: Request, res: Response): Promise<void> {
+  const { buffer, fileName, mimeType } = await getUserDocumentContent(
+    req.user!.id,
+    getParamId(req)
+  );
+  res.setHeader('Content-Type', mimeType);
+  res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.status(200).send(buffer);
 }

@@ -118,4 +118,37 @@ describe('PDF Extraction and Chunking Pipeline', () => {
       setCustomOcrRunner(null);
     }
   });
+
+  it('extracts and chunks a 25-page long PDF preserving every page number', async () => {
+    const pdfDoc = await PDFDocument.create();
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+    for (let p = 1; p <= 25; p++) {
+      const page = pdfDoc.addPage([600, 800]);
+      page.drawText(`Long Report Page ${p}: Clause ${p} defines quarterly audit compliance.`, {
+        x: 50,
+        y: 720,
+        size: 11,
+        font,
+      });
+    }
+
+    const buffer = Buffer.from(await pdfDoc.save());
+    const extraction = await extractPdfPages(buffer, { enableOcr: false });
+    expect(extraction.pageCount).toBe(25);
+    expect(extraction.emptyPagesCount).toBe(0);
+
+    const chunks = chunkExtractedPages({
+      userId: 'user-long',
+      documentId: 'doc-long',
+      versionId: 'ver-long',
+      documentName: 'long-audit.pdf',
+      pages: extraction.pages,
+    });
+
+    expect(chunks).toHaveLength(25);
+    expect(chunks[0]?.pageNumber).toBe(1);
+    expect(chunks[24]?.pageNumber).toBe(25);
+    expect(chunks[24]?.text).toContain('Long Report Page 25');
+  });
 });

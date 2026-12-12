@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   deleteDocumentController,
+  getDocumentContentController,
   getDocumentController,
   getVersionsController,
   listDocumentsController,
@@ -35,6 +36,12 @@ router.get(
   '/:id',
   validateParams(documentIdParamSchema),
   asyncHandler(getDocumentController)
+);
+
+router.get(
+  '/:id/content',
+  validateParams(documentIdParamSchema),
+  asyncHandler(getDocumentContentController)
 );
 
 router.delete(

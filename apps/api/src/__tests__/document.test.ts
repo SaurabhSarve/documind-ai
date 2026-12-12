@@ -94,6 +94,14 @@ describe('Document Management API', () => {
     const bobDelete = await bob.delete(`/api/documents/${doc.id}`);
     expect(bobDelete.status).toBe(404);
 
+    const bobPreview = await bob.get(`/api/documents/${doc.id}/content`);
+    expect(bobPreview.status).toBe(404);
+
+    const alicePreview = await alice.get(`/api/documents/${doc.id}/content`);
+    expect(alicePreview.status).toBe(200);
+    expect(alicePreview.headers['content-type']).toContain('application/pdf');
+    expect(Buffer.from(alicePreview.body).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+
     // Alice can delete her own document
     const aliceDelete = await alice.delete(`/api/documents/${doc.id}`);
     expect(aliceDelete.status).toBe(200);

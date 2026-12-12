@@ -158,6 +158,27 @@ export async function getUserDocumentById(
   return doc.toDto();
 }
 
+export async function getUserDocumentContent(
+  userId: string,
+  documentId: string
+): Promise<{ buffer: Buffer; fileName: string; mimeType: string }> {
+  const doc = await getOwnedDocumentOrThrow(userId, documentId);
+  if (doc.processingStatus === 'deleting') {
+    throw new AppError(404, 'NOT_FOUND', 'Document not found.');
+  }
+  const storage = getStorageProvider();
+  const exists = await storage.exists(doc.storageReference);
+  if (!exists) {
+    throw new AppError(404, 'NOT_FOUND', 'Document file content not found in storage.');
+  }
+  const buffer = await storage.read(doc.storageReference);
+  return {
+    buffer,
+    fileName: sanitizeFileName(doc.fileName),
+    mimeType: doc.mimeType || 'application/pdf',
+  };
+}
+
 export async function getUserDocumentVersions(
   userId: string,
   documentId: string

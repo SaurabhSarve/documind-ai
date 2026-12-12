@@ -5,6 +5,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Eye,
   FileText,
   History,
   Loader2,
@@ -36,6 +37,9 @@ export default function DocumentsPage() {
   const [versionUploadingId, setVersionUploadingId] = useState<string | null>(null);
   const versionInputRef = useRef<HTMLInputElement | null>(null);
   const [versionTargetId, setVersionTargetId] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<DocumentDto | null>(null);
+  const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const fetchDocuments = useCallback(async (searchTerm = search) => {
     try {
@@ -89,6 +93,33 @@ export default function DocumentsPage() {
       setError(err instanceof ApiClientError ? err.message : 'Failed to delete document.');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const closePreview = () => {
+    if (previewBlobUrl) {
+      URL.revokeObjectURL(previewBlobUrl);
+    }
+    setPreviewBlobUrl(null);
+    setPreviewDoc(null);
+  };
+
+  const openPreview = async (doc: DocumentDto) => {
+    if (previewBlobUrl) {
+      URL.revokeObjectURL(previewBlobUrl);
+      setPreviewBlobUrl(null);
+    }
+    setPreviewDoc(doc);
+    setPreviewLoading(true);
+    setError(null);
+    try {
+      const url = await api.fetchDocumentBlobUrl(doc.id);
+      setPreviewBlobUrl(url);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Unable to load PDF preview.');
+      setPreviewDoc(null);
+    } finally {
+      setPreviewLoading(false);
     }
   };
 
@@ -239,6 +270,16 @@ export default function DocumentsPage() {
                           <Button
                             size="sm"
                             variant="outline"
+                            title="Preview PDF"
+                            onClick={() => void openPreview(doc)}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Preview</span>
+                          </Button>
+
+                          <Button
+                            size="sm"
+                            variant="outline"
                             disabled={isUploadingVer}
                             title="Upload new version"
                             onClick={() => {
@@ -365,6 +406,50 @@ export default function DocumentsPage() {
             </Card>
           </div>
         </div>
+
+        {/* PDF Preview Modal */}
+        {previewDoc && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="preview-modal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+          >
+            <Card className="w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between py-3 px-5 border-b border-slate-100 shrink-0">
+                <div className="min-w-0">
+                  <CardTitle id="preview-modal-title" className="truncate">
+                    {previewDoc.fileName}
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    {previewDoc.pageCount} pages · {formatBytes(previewDoc.fileSize)}
+                  </CardDescription>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close PDF preview"
+                  onClick={closePreview}
+                  className="p-1.5 rounded-md hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </CardHeader>
+              <div className="flex-1 bg-slate-100 flex items-center justify-center overflow-hidden">
+                {previewLoading ? (
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading PDF preview...
+                  </div>
+                ) : previewBlobUrl ? (
+                  <iframe
+                    src={previewBlobUrl}
+                    title={`Preview of ${previewDoc.fileName}`}
+                    className="w-full h-full border-0"
+                  />
+                ) : null}
+              </div>
+            </Card>
+          </div>
+        )}
 
         {/* Delete Confirmation Modal */}
         {deleteTarget && (

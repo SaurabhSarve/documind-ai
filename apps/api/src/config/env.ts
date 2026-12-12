@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
@@ -5,6 +6,10 @@ import { z } from 'zod';
 // Load root .env when running inside apps/api or monorepo root
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
+
+const defaultUploadDir = fs.existsSync(path.resolve(process.cwd(), 'apps/api'))
+  ? path.resolve(process.cwd(), 'uploads')
+  : path.resolve(process.cwd(), '../../uploads');
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -35,7 +40,7 @@ const envSchema = z.object({
   COOKIE_SETTINGS: z.string().default('httpOnly=true;sameSite=lax;secure=false;path=/'),
 
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
-  UPLOAD_DIRECTORY: z.string().default(path.resolve(process.cwd(), '../../uploads')),
+  UPLOAD_DIRECTORY: z.string().default(defaultUploadDir),
   MAX_UPLOAD_SIZE: z.coerce.number().int().positive().default(26214400),
 
   CHUNK_SIZE: z.coerce.number().int().min(200).max(8000).default(1000),
