@@ -23,6 +23,7 @@ import {
   DocumentDto,
 } from '@documind/shared';
 import { AppShell } from '@/components/AppShell';
+import { FormattedAnswer } from '@/components/FormattedAnswer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,6 +48,15 @@ function ChatWorkspaceInner() {
   const [highlightedChunkId, setHighlightedChunkId] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const citationRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const focusCitation = (citations: CitationDto[], chunkId: string) => {
+    setActiveCitations(citations);
+    setHighlightedChunkId(chunkId);
+    setTimeout(() => {
+      citationRefs.current[chunkId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 50);
+  };
 
   const loadSidebarData = useCallback(async () => {
     const [convRes, docRes] = await Promise.all([
@@ -290,7 +300,11 @@ function ChatWorkspaceInner() {
                         Insufficient Document Evidence
                       </div>
                     )}
-                    <p>{msg.content}</p>
+                    {msg.role === 'assistant' ? (
+                      <FormattedAnswer content={msg.content} />
+                    ) : (
+                      <p>{msg.content}</p>
+                    )}
 
                     {msg.role === 'assistant' && msg.citations.length > 0 && (
                       <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
@@ -298,10 +312,7 @@ function ChatWorkspaceInner() {
                           <button
                             key={cit.chunkId}
                             type="button"
-                            onClick={() => {
-                              setActiveCitations(msg.citations);
-                              setHighlightedChunkId(cit.chunkId);
-                            }}
+                            onClick={() => focusCitation(msg.citations, cit.chunkId)}
                             className={cn(
                               'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
                               highlightedChunkId === cit.chunkId
@@ -396,6 +407,9 @@ function ChatWorkspaceInner() {
                 return (
                   <div
                     key={cit.chunkId}
+                    ref={(el) => {
+                      citationRefs.current[cit.chunkId] = el;
+                    }}
                     onClick={() => setHighlightedChunkId(cit.chunkId)}
                     className={cn(
                       'rounded-xl border p-3 text-xs space-y-2 cursor-pointer transition-all',

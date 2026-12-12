@@ -49,6 +49,9 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
 
   const json = (await response.json().catch(() => null)) as ApiResponse<T> | null;
   if (!response.ok || !json || !json.success) {
+    if (response.status === 401 && typeof window !== 'undefined' && path !== '/api/auth/me' && path !== '/api/auth/login') {
+      window.dispatchEvent(new CustomEvent('documind:unauthorized'));
+    }
     const err = json && !json.success ? json.error : null;
     throw new ApiClientError(
       response.status,
@@ -83,6 +86,9 @@ export function uploadWithProgress<T>(
         if (xhr.status >= 200 && xhr.status < 300 && json.success) {
           resolve(json.data);
         } else {
+          if (xhr.status === 401 && typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('documind:unauthorized'));
+          }
           const err = !json.success ? json.error : null;
           reject(
             new ApiClientError(

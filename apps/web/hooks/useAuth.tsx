@@ -33,7 +33,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refreshUser();
-  }, [refreshUser]);
+    const handleUnauthorized = () => {
+      setUser(null);
+      router.replace('/login');
+    };
+    window.addEventListener('documind:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('documind:unauthorized', handleUnauthorized);
+  }, [refreshUser, router]);
 
   const logout = useCallback(async () => {
     try {
