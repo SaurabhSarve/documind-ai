@@ -18,11 +18,16 @@
     "test:all": "npm run build --workspace=@documind/shared && npm run typecheck && npm run test --workspace=@documind/api && npm run build",
     "verify:env": "node scripts/verify-env.mjs",
     "demo:pdfs": "node scripts/generate-demo-pdfs.mjs",
+    "demo:record": "tsx scripts/record-demo.ts",
     "docker:infra": "docker compose up -d mongo qdrant",
     "docker:down": "docker compose down"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "playwright": "^1.66.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3"
   },
   "engines": {

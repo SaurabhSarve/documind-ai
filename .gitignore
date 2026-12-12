@@ -24,6 +24,7 @@ uploads/
 storage/
 apps/api/uploads/
 demo-pdfs/
+artifacts/
 *.traineddata
 tmp/
 temp/
