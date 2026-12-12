@@ -16,6 +16,41 @@ export function normalizeVector(vector: number[]): number[] {
   return vector.map((val) => val / norm);
 }
 
+export function parseGeminiError(err: unknown, context: string): AppError {
+  if (err instanceof AppError) {
+    return err;
+  }
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  let extractedMessage = rawMessage;
+
+  const jsonStart = rawMessage.indexOf('{');
+  if (jsonStart !== -1) {
+    try {
+      const parsed = JSON.parse(rawMessage.slice(jsonStart)) as {
+        error?: { code?: number; message?: string; status?: string };
+      };
+      if (parsed.error?.message) {
+        extractedMessage = parsed.error.message.split('\n')[0] ?? parsed.error.message;
+      }
+    } catch {
+      // Keep rawMessage when not valid JSON
+    }
+  }
+
+  const lower = `${rawMessage} ${extractedMessage}`.toLowerCase();
+  if (lower.includes('429') || lower.includes('resource_exhausted') || lower.includes('quota')) {
+    return new AppError(
+      429,
+      'RATE_LIMITED',
+      'Gemini API rate limit or quota exceeded for the configured model. Please retry shortly or update GEMINI_GENERATION_MODEL in .env.'
+    );
+  }
+
+  const concise =
+    extractedMessage.length > 260 ? `${extractedMessage.slice(0, 257).trim()}...` : extractedMessage;
+  return new AppError(502, 'AI_SERVICE_ERROR', `${context}: ${concise}`);
+}
+
 async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -24,13 +59,16 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
+      const lower = msg.toLowerCase();
+      const isDailyQuota = lower.includes('perday') || lower.includes('per day');
       const isRetryable =
-        msg.includes('429') ||
-        msg.includes('500') ||
-        msg.includes('503') ||
-        msg.toLowerCase().includes('rate') ||
-        msg.toLowerCase().includes('timeout') ||
-        msg.toLowerCase().includes('fetch');
+        !isDailyQuota &&
+        (msg.includes('429') ||
+          msg.includes('500') ||
+          msg.includes('503') ||
+          lower.includes('rate') ||
+          lower.includes('timeout') ||
+          lower.includes('fetch'));
 
       if (!isRetryable || attempt === maxRetries) {
         break;
@@ -70,16 +108,21 @@ class GoogleGeminiProvider implements GeminiProvider {
 
     for (let i = 0; i < items.length; i += batchSize) {
       const batch = items.slice(i, i + batchSize);
-      const response = await withRetry(async () =>
-        ai.models.embedContent({
-          model: env.GEMINI_EMBEDDING_MODEL,
-          contents: batch.map((item) => item.text),
-          config: {
-            taskType: 'RETRIEVAL_DOCUMENT',
-            outputDimensionality: env.GEMINI_EMBEDDING_DIMENSION,
-          },
-        })
-      );
+      let response;
+      try {
+        response = await withRetry(async () =>
+          ai.models.embedContent({
+            model: env.GEMINI_EMBEDDING_MODEL,
+            contents: batch.map((item) => item.text),
+            config: {
+              taskType: 'RETRIEVAL_DOCUMENT',
+              outputDimensionality: env.GEMINI_EMBEDDING_DIMENSION,
+            },
+          })
+        );
+      } catch (err) {
+        throw parseGeminiError(err, 'Gemini embedding failed');
+      }
 
       const embeddings = response.embeddings ?? [];
       if (embeddings.length !== batch.length) {
@@ -103,16 +146,21 @@ class GoogleGeminiProvider implements GeminiProvider {
 
   async embedQuery(query: string): Promise<number[]> {
     const ai = this.getClient();
-    const response = await withRetry(async () =>
-      ai.models.embedContent({
-        model: env.GEMINI_EMBEDDING_MODEL,
-        contents: query,
-        config: {
-          taskType: 'RETRIEVAL_QUERY',
-          outputDimensionality: env.GEMINI_EMBEDDING_DIMENSION,
-        },
-      })
-    );
+    let response;
+    try {
+      response = await withRetry(async () =>
+        ai.models.embedContent({
+          model: env.GEMINI_EMBEDDING_MODEL,
+          contents: query,
+          config: {
+            taskType: 'RETRIEVAL_QUERY',
+            outputDimensionality: env.GEMINI_EMBEDDING_DIMENSION,
+          },
+        })
+      );
+    } catch (err) {
+      throw parseGeminiError(err, 'Gemini query embedding failed');
+    }
 
     const values = response.embeddings?.[0]?.values;
     if (!values || values.length === 0) {
@@ -142,14 +190,7 @@ class GoogleGeminiProvider implements GeminiProvider {
       }
       return text;
     } catch (err) {
-      if (err instanceof AppError) {
-        throw err;
-      }
-      throw new AppError(
-        502,
-        'AI_SERVICE_ERROR',
-        `Gemini generation failed: ${err instanceof Error ? err.message : 'Unknown AI error'}`
-      );
+      throw parseGeminiError(err, 'Gemini generation failed');
     }
   }
 }

@@ -345,11 +345,11 @@ function ChatWorkspaceInner() {
             {error && (
               <div
                 role="alert"
-                className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 max-w-2xl"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 max-w-2xl min-w-0"
               >
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-2 min-w-0 flex-1">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span>{error}</span>
+                  <span className="break-words min-w-0">{error}</span>
                 </div>
                 {failedQuestion && (
                   <Button
